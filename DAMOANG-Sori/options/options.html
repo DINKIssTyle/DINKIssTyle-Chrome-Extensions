@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ko" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Damoang-Sori 설정</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <img class="ui-icon brand-icon" src="../icons/ui/radio.png" alt="" aria-hidden="true" />
+          </div>
+          <div>
+            <h1>Damoang-Sori 설정</h1>
+            <p class="subtitle">다모앙 라디오 방송 TTS · Phonon WASM · AI 대본화</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="headerThemeBtn" class="theme-pill" type="button" title="테마 전환 (자동 → 라이트 → 다크)">
+            <img id="headerThemeIcon" class="ui-icon" src="../icons/ui/theme-auto.png" alt="" aria-hidden="true" />
+            <span id="headerThemeLabel">자동</span>
+          </button>
+          <span id="saveToast" class="save-toast" role="status" aria-live="polite">저장됨</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="설정 섹션 탐색">
+        <nav class="side-nav">
+          <a class="nav-item active" href="#sec-appearance" data-section="sec-appearance">
+            <img class="ui-icon nav-icon" src="../icons/ui/palette.png" alt="" aria-hidden="true" />
+            <span>일반 · 외관</span>
+          </a>
+          <a class="nav-item" href="#sec-reading" data-section="sec-reading">
+            <img class="ui-icon nav-icon" src="../icons/ui/book.png" alt="" aria-hidden="true" />
+            <span>읽기 · 필터링</span>
+          </a>
+          <a class="nav-item" href="#sec-tts" data-section="sec-tts">
+            <img class="ui-icon nav-icon" src="../icons/ui/volume.png" alt="" aria-hidden="true" />
+            <span>음성 (TTS)</span>
+          </a>
+          <a class="nav-item" href="#sec-phonon" data-section="sec-phonon">
+            <img class="ui-icon nav-icon" src="../icons/ui/cpu-brain.png" alt="" aria-hidden="true" />
+            <span>Phonon WASM</span>
+          </a>
+          <a class="nav-item" href="#sec-ai" data-section="sec-ai">
+            <img class="ui-icon nav-icon" src="../icons/ui/sparkles.png" alt="" aria-hidden="true" />
+            <span>AI · 이미지 설명</span>
+          </a>
+          <a class="nav-item" href="#sec-data" data-section="sec-data">
+            <img class="ui-icon nav-icon" src="../icons/ui/folder.png" alt="" aria-hidden="true" />
+            <span>데이터 관리</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <!-- 1. Appearance / Theme -->
+        <section id="sec-appearance" class="card">
+          <div class="card-head">
+            <h2>일반 · 외관</h2>
+            <p class="hint">설정 페이지와 사이드패널에 공통으로 적용되는 화면 테마를 선택합니다.</p>
+          </div>
+
+          <div class="field">
+            <span>화면 테마</span>
+            <div class="theme-segmented" role="radiogroup" aria-label="화면 테마 선택">
+              <label class="theme-option">
+                <input type="radio" name="theme" id="themeAuto" value="auto" checked />
+                <span class="theme-option-body">
+                  <img class="ui-icon theme-option-icon" src="../icons/ui/theme-auto.png" alt="" aria-hidden="true" />
+                  <span class="theme-option-title">자동</span>
+                  <span class="theme-option-desc">시스템 설정 따름</span>
+                </span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" id="themeLight" value="light" />
+                <span class="theme-option-body">
+                  <img class="ui-icon theme-option-icon" src="../icons/ui/theme-light.png" alt="" aria-hidden="true" />
+                  <span class="theme-option-title">라이트</span>
+                  <span class="theme-option-desc">밝은 화면</span>
+                </span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" id="themeDark" value="dark" />
+                <span class="theme-option-body">
+                  <img class="ui-icon theme-option-icon" src="../icons/ui/theme-dark.png" alt="" aria-hidden="true" />
+                  <span class="theme-option-title">다크</span>
+                  <span class="theme-option-desc">어두운 화면</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Reading & Filtering -->
+        <section id="sec-reading" class="card">
+          <div class="card-head">
+            <h2>읽기 · 필터링</h2>
+            <p class="hint">방송에서 제외할 제목 키워드와 게시물·댓글 읽기 규칙을 설정합니다.</p>
+          </div>
+
+          <div class="subpanel">
+            <div class="row space-between">
+              <div class="subpanel-title-wrap">
+                <h3>제외할 제목 키워드</h3>
+                <span id="excludeKeywordCount" class="count-badge">0개</span>
+              </div>
+              <button id="clearExcludeKeywordsBtn" class="btn danger small" type="button" hidden>전체 삭제</button>
+            </div>
+            <p class="hint">
+              제목에 등록된 키워드가 포함된 글은 방송에서 자동으로 제외됩니다 (대소문자 구분 없음).
+              쉼표(,)나 줄바꿈으로 여러 키워드를 한 번에 붙여넣을 수 있습니다.
+            </p>
+            <div class="keyword-input-row">
+              <input
+                id="excludeKeywordInput"
+                type="text"
+                placeholder="예: 광고, 공지, 스포일러 (Enter로 추가)"
+                autocomplete="off"
+                aria-label="제외할 제목 키워드 입력"
+              />
+              <button id="addExcludeKeywordBtn" class="btn primary" type="button">추가</button>
+            </div>
+            <div id="excludeKeywordList" class="chip-list" role="list" aria-label="등록된 제외 키워드 목록"></div>
+            <p id="excludeKeywordEmpty" class="muted empty-hint">등록된 제외 키워드가 없습니다.</p>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toggle-grid">
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-label">댓글 읽기</span>
+                <span class="toggle-desc">본문 뒤에 게시물 댓글을 이어서 읽습니다.</span>
+              </span>
+              <input id="readComments" class="toggle-input" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-label">대댓글(답글) 포함</span>
+                <span class="toggle-desc">댓글에 달린 답글까지 함께 읽습니다.</span>
+              </span>
+              <input id="includeReplies" class="toggle-input" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-label">이미 읽은 글 건너뛰기</span>
+                <span class="toggle-desc">읽음 기록이 있는 게시물은 건너뜁니다.</span>
+              </span>
+              <input id="skipRead" class="toggle-input" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-label">다음 페이지로 자동 이동</span>
+                <span class="toggle-desc">목록 끝에 도달하면 다음 페이지로 이어서 방송합니다.</span>
+              </span>
+              <input id="autoNextPage" class="toggle-input" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-label">읽는 문단 하이라이트 및 스크롤</span>
+                <span class="toggle-desc">현재 읽고 있는 본문·댓글 위치를 화면에 표시합니다.</span>
+              </span>
+              <input id="highlightDom" class="toggle-input" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label class="field">
+              <span>댓글 최대 개수 <small class="muted">(0~200, 0=안 읽음)</small></span>
+              <input id="maxComments" type="number" min="0" max="200" step="1" />
+            </label>
+            <label class="field">
+              <span>게시물 사이 쉼 <small class="muted">(초)</small></span>
+              <input id="postPauseSec" type="number" min="0" max="15" step="0.5" />
+            </label>
+            <label class="field">
+              <span>수면 타이머 <small class="muted">(N개 글 후 정지, 0=무제한)</small></span>
+              <input id="sleepAfterPosts" type="number" min="0" max="500" step="1" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. TTS Engine -->
+        <section id="sec-tts" class="card">
+          <div class="card-head">
+            <h2>음성 (TTS)</h2>
+            <p class="hint">기본 음성 엔진, 목소리, 읽기 속도·음높이·볼륨을 조절합니다.</p>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>기본 TTS 엔진</span>
+              <select id="ttsEngine">
+                <option value="chrome">Chrome TTS (Google 원격 음성)</option>
+                <option value="os">OS TTS (로컬 시스템 음성)</option>
+                <option value="phonon">Phonon TTS (온디바이스 WASM)</option>
+              </select>
+            </label>
+            <div class="field">
+              <span>미리듣기</span>
+              <div class="row">
+                <button id="testTtsBtn" class="btn primary" type="button">
+                  <img class="ui-icon" src="../icons/ui/volume.png" alt="" aria-hidden="true" />
+                  <span>테스트 음성 듣기</span>
+                </button>
+                <button id="stopTtsBtn" class="btn" type="button">
+                  <img class="ui-icon" src="../icons/ui/stop.png" alt="" aria-hidden="true" />
+                  <span>정지</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Chrome TTS 음성</span>
+              <select id="chromeVoice"></select>
+            </label>
+            <label class="field">
+              <span>OS TTS 음성</span>
+              <select id="osVoice"></select>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label class="field slider-field">
+              <span class="field-head">
+                <span>속도</span>
+                <strong id="rateVal" class="val-badge">1.0x</strong>
+              </span>
+              <input id="rate" type="range" min="0.5" max="2.0" step="0.1" />
+            </label>
+            <label class="field slider-field">
+              <span class="field-head">
+                <span>음높이</span>
+                <strong id="pitchVal" class="val-badge">1.0</strong>
+              </span>
+              <input id="pitch" type="range" min="0.5" max="2.0" step="0.1" />
+            </label>
+            <label class="field slider-field">
+              <span class="field-head">
+                <span>볼륨</span>
+                <strong id="volumeVal" class="val-badge">100%</strong>
+              </span>
+              <input id="volume" type="range" min="0" max="1" step="0.05" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Phonon TTS -->
+        <section id="sec-phonon" class="card">
+          <div class="card-head">
+            <h2>Phonon TTS (WASM 온디바이스 한국어)</h2>
+            <p class="hint">
+              Phonon 한국어 모델은 비상업 라이선스(CC-BY-NC 4.0)로 Hugging Face에 호스팅됩니다.
+              먼저 아래 두 저장소에서 <strong>Access 신청 및 약관 동의</strong>를 완료한 뒤, Read 권한의 HF 토큰으로 한 번만 다운로드하면 이후에는 오프라인 캐시로 동작합니다.
+            </p>
+          </div>
+
+          <div class="link-row">
+            <a id="hfModelLink" href="https://huggingface.co/gradium/phonon-40m-ko" target="_blank" rel="noopener">
+              <img class="ui-icon ui-icon-xs" src="../icons/ui/external-link.png" alt="" aria-hidden="true" />
+              <span>gradium/phonon-40m-ko 접근 신청</span>
+            </a>
+            <a id="hfVoicesLink" href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">
+              <img class="ui-icon ui-icon-xs" src="../icons/ui/external-link.png" alt="" aria-hidden="true" />
+              <span>gradium/phonon-voices 접근 신청</span>
+            </a>
+            <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">
+              <img class="ui-icon ui-icon-xs" src="../icons/ui/external-link.png" alt="" aria-hidden="true" />
+              <span>HF 토큰 발급</span>
+            </a>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="phononLicenseAccepted" type="checkbox" />
+            <span>Phonon 모델의 CC-BY-NC 4.0(비상업) 사용권에 동의하며, 위 두 저장소 접근을 승인받았습니다.</span>
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Hugging Face Access Token (hf_...)</span>
+              <input id="hfToken" type="password" placeholder="hf_..." autocomplete="off" />
+            </label>
+            <label class="checkbox-row align-end">
+              <input id="rememberHfToken" type="checkbox" />
+              <span>토큰 기억하기 (끄면 메모리에서만 임시 사용)</span>
+            </label>
+          </div>
+
+          <div class="cache-box">
+            <div class="row space-between">
+              <div class="cache-meta">
+                <strong>모델 캐시 상태</strong>
+                <span id="phononCacheStatus" class="muted">확인 중…</span>
+              </div>
+              <div class="row wrap">
+                <button id="downloadPhononBtn" class="btn primary" type="button">
+                  <img class="ui-icon" src="../icons/ui/download.png" alt="" aria-hidden="true" />
+                  <span>한국어 모델 + 음성 다운로드</span>
+                </button>
+                <button id="cancelDownloadBtn" class="btn" type="button" hidden>취소</button>
+                <button id="clearPhononBtn" class="btn danger" type="button">
+                  <img class="ui-icon" src="../icons/ui/trash.png" alt="" aria-hidden="true" />
+                  <span>캐시 삭제</span>
+                </button>
+              </div>
+            </div>
+            <div id="downloadProgressWrap" class="progress-wrap" hidden>
+              <div class="progress-bar"><div id="downloadProgressFill" class="progress-fill"></div></div>
+              <div id="downloadProgressText" class="muted"></div>
+            </div>
+            <div id="phononMsg" class="inline-msg" hidden></div>
+          </div>
+
+          <div class="grid-3">
+            <label class="field">
+              <span>Phonon 음성</span>
+              <select id="phononVoice"></select>
+            </label>
+            <label class="field">
+              <span>실행 장치</span>
+              <select id="phononDevice">
+                <option value="auto">자동 (WebGPU 우선)</option>
+                <option value="webgpu">WebGPU</option>
+                <option value="cpu">CPU (WASM)</option>
+              </select>
+            </label>
+            <label class="field slider-field">
+              <span class="field-head">
+                <span>말하기 템포</span>
+                <strong id="phononTempoVal" class="val-badge">0</strong>
+              </span>
+              <input id="phononTempo" type="range" min="-5" max="5" step="1" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 5. AI & Image Description -->
+        <section id="sec-ai" class="card">
+          <div class="card-head">
+            <h2>AI 대본화 및 이미지 설명 (선택)</h2>
+            <p class="hint">LLM을 사용해 라디오 대본을 생성하거나 본문 이미지에 AI 코멘트를 덧붙입니다.</p>
+          </div>
+
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <span class="toggle-label">AI 라디오 대본화 사용</span>
+              <span class="toggle-desc">TTS로 읽기 전에 LLM으로 라디오 방송 대본을 생성합니다.</span>
+            </span>
+            <input id="llmEnabled" class="toggle-input" type="checkbox" />
+          </label>
+
+          <label class="field">
+            <span>AI 공급자 (대본화와 이미지 설명에 함께 사용)</span>
+            <select id="llmProvider">
+              <option value="openai">OpenAI 호환 서버</option>
+              <option value="nano">Chrome 내장 AI · Gemini Nano (온디바이스)</option>
+            </select>
+          </label>
+
+          <div id="nanoSettings" class="subpanel" hidden>
+            <p class="hint">API 키 없이 기기 안에서 처리합니다. 최초 모델 다운로드에는 인터넷이 필요합니다.
+              현재 공식 지원 언어에 한국어가 없어 한국어/이미지 지원 여부를 검사하며, 지원하지 않으면 원문을 읽습니다.</p>
+            <div class="row wrap">
+              <button id="checkNanoBtn" class="btn" type="button">한국어 지원 확인</button>
+              <button id="prepareNanoBtn" class="btn primary" type="button">모델 다운로드 및 준비</button>
+              <button id="cancelNanoBtn" class="btn" type="button" hidden>취소</button>
+            </div>
+            <p id="nanoStatus" class="muted" role="status"></p>
+          </div>
+
+          <div id="openaiSettings" class="provider-settings">
+            <div class="grid-2">
+              <label class="field">
+                <span>서버 주소:포트 (예: localhost:1234, 192.168.0.10:8080, api.openai.com)</span>
+                <input id="llmEndpoint" type="text" placeholder="localhost:1234" />
+                <small id="endpointPreview" class="muted"></small>
+              </label>
+              <label class="field">
+                <span>API Key (로컬 서버는 비워도 됩니다)</span>
+                <input id="llmApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span>모델 이름</span>
+                <div class="row">
+                  <input id="llmModel" type="text" list="llmModelList" placeholder="모델 ID 입력 또는 불러오기" />
+                  <datalist id="llmModelList"></datalist>
+                  <button id="testLlmBtn" class="btn" type="button">연결 테스트</button>
+                </div>
+                <small id="llmTestStatus" class="muted"></small>
+              </label>
+              <div class="field">
+                <span class="field-head">
+                  <span>Temperature</span>
+                  <strong id="llmTempVal" class="val-badge">0.4</strong>
+                </span>
+                <div class="row">
+                  <label class="checkbox-row compact">
+                    <input id="llmTemperatureAuto" type="checkbox" />
+                    <span>자동</span>
+                  </label>
+                  <input id="llmTemperature" type="range" min="0" max="1.5" step="0.1" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <span class="toggle-label">본문 이미지에 AI 코멘트 추가</span>
+              <span class="toggle-desc">다모앙 본문 이미지를 분석해 방송 중 자연스럽게 설명합니다.</span>
+            </span>
+            <input id="vlmEnabled" class="toggle-input" type="checkbox" />
+          </label>
+          <p class="hint">선택한 모델이 이미지 입력을 지원해야 합니다. OpenAI 호환 서버를 선택하면 이미지 데이터가 해당 서버에 전송됩니다.
+            다모앙과 다모앙 CDN의 본문 이미지만 대상으로 하며, 큰 이미지·접근 실패·지원하지 않는 이미지는 건너뜁니다.
+            대본화를 끈 상태나 ‘있는 그대로’ 프리셋에서도 이미지 설명을 사용할 수 있습니다.</p>
+
+          <div class="grid-3">
+            <label class="field"><span>이미지당 최대 용량 (KB)</span><input id="vlmMaxKB" type="number" min="64" max="10240" step="64" /></label>
+            <label class="field"><span>가로·세로 최대 크기 (px)</span><input id="vlmMaxEdge" type="number" min="256" max="8192" step="256" /></label>
+            <label class="field"><span>글당 최대 이미지 수</span><input id="vlmMaxImages" type="number" min="1" max="10" step="1" /></label>
+          </div>
+          <p id="vlmStatus" class="muted" role="status"></p>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <span>방송 스타일 프리셋</span>
+            <select id="presetId"></select>
+            <small id="presetDesc" class="muted"></small>
+          </div>
+
+          <label class="field" id="customPromptWrap" hidden>
+            <span>사용자 정의 프롬프트</span>
+            <textarea id="customPrompt" rows="4" placeholder="예: 차분한 팟캐스트 진행자처럼 핵심 정보와 댓글 반응을 3분 이내 분량으로 정리해 주세요."></textarea>
+          </label>
+        </section>
+
+        <!-- 6. Data Management -->
+        <section id="sec-data" class="card">
+          <div class="card-head">
+            <h2>데이터 관리</h2>
+            <p class="hint">이미 읽은 게시물 기록을 확인하고 초기화할 수 있습니다.</p>
+          </div>
+
+          <div class="row space-between history-row">
+            <span id="historyInfo" class="muted">읽은 글 기록 확인 중…</span>
+            <button id="clearHistoryBtn" class="btn danger" type="button">읽은 글 기록 비우기</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

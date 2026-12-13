@@ -1,0 +1,17 @@
+{
+  "name": "damoang-sori",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node scripts/check.mjs",
+    "verify": "npm run check && npm test",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

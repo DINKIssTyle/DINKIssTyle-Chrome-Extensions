@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Damoang-Sori</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <strong>Damoang-Sori</strong>
+      <span class="badge" id="statusText">대기</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggleBtn" class="icon-btn" type="button" title="테마: 자동 (클릭하여 전환)" aria-label="테마 전환">
+        <img id="themeToggleIcon" class="ui-icon" src="../icons/ui/theme-auto.png" alt="" aria-hidden="true" />
+      </button>
+      <button id="openOptionsBtn" class="icon-btn" type="button" title="설정 열기" aria-label="설정 열기">
+        <img class="ui-icon" src="../icons/ui/settings.png" alt="" aria-hidden="true" />
+      </button>
+    </div>
+  </header>
+
+  <section class="now-playing">
+    <div class="meta-row">
+      <span id="boardLabel" class="board-chip">다모앙</span>
+      <span id="counterLabel" class="muted"></span>
+    </div>
+    <h1 id="postTitle" class="post-title">다모앙 게시판에서 재생 버튼을 눌러 시작하세요</h1>
+    <div id="postAuthor" class="post-author muted"></div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="progress-meta">
+        <span id="sectionLabel" class="muted">-</span>
+        <span id="segCounter" class="muted">0 / 0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="primary-controls">
+      <button id="prevSegBtn" class="btn" type="button" title="이전 문장" aria-label="이전 문장">
+        <img class="ui-icon" src="../icons/ui/prev.png" alt="" aria-hidden="true" />
+      </button>
+      <button id="playPauseBtn" class="btn primary" type="button" title="재생 / 일시정지">
+        <img id="playPauseIcon" class="ui-icon" src="../icons/ui/play.png" alt="" aria-hidden="true" />
+        <span id="playPauseLabel">방송 시작</span>
+      </button>
+      <button id="stopBtn" class="btn" type="button" title="정지" aria-label="정지">
+        <img class="ui-icon" src="../icons/ui/stop.png" alt="" aria-hidden="true" />
+      </button>
+      <button id="nextSegBtn" class="btn" type="button" title="다음 문장" aria-label="다음 문장">
+        <img class="ui-icon" src="../icons/ui/next.png" alt="" aria-hidden="true" />
+      </button>
+    </div>
+    <div class="secondary-controls">
+      <button id="skipCommentsBtn" class="btn small" type="button">댓글 건너뛰기</button>
+      <button id="skipPostBtn" class="btn small" type="button">
+        <span>다음 글로</span>
+        <img class="ui-icon ui-icon-sm" src="../icons/ui/skip-forward.png" alt="" aria-hidden="true" />
+      </button>
+    </div>
+  </section>
+
+  <section class="quick-settings">
+    <label class="field">
+      <span>TTS 엔진</span>
+      <select id="engineSelect">
+        <option value="chrome">Chrome TTS (Google)</option>
+        <option value="os">OS TTS (시스템)</option>
+        <option value="phonon">Phonon TTS (WASM)</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>방송 스타일</span>
+      <select id="presetSelect"></select>
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span>속도 <strong id="rateValue">1.0x</strong></span>
+        <input id="rateSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+      </label>
+      <label class="field compact">
+        <span>댓글 최대</span>
+        <input id="maxCommentsInput" type="number" min="0" max="200" step="5" value="30" />
+      </label>
+    </div>
+    <div id="filterStatus" class="filter-status" hidden>
+      <span id="filterStatusText"></span>
+      <button id="filterOptionsLink" class="link-btn" type="button">관리</button>
+    </div>
+  </section>
+
+  <div id="noticeBar" class="notice" hidden></div>
+  <div id="phononBar" class="phonon-bar" hidden></div>
+
+  <section class="script-box">
+    <div class="script-header">
+      <span>방송 대본</span>
+      <span id="llmBadge" class="muted" hidden>AI 처리 중…</span>
+    </div>
+    <div id="scriptList" class="script-list">
+      <p class="empty muted">재생을 시작하면 대본이 여기에 표시됩니다.</p>
+    </div>
+  </section>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
