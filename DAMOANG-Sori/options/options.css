@@ -29,6 +29,7 @@
   --input-bg: #0f172a;
   --hover-bg: rgba(148, 163, 184, 0.10);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.45);
   --toggle-bg: #334155;
   --toggle-knob: #f8fafc;
   --chip-bg: rgba(59, 130, 246, 0.15);
@@ -67,6 +68,7 @@
   --input-bg: #ffffff;
   --hover-bg: rgba(15, 23, 42, 0.05);
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-menu: 0 10px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
   --toggle-bg: #cbd5e1;
   --toggle-knob: #ffffff;
   --chip-bg: #eff6ff;
@@ -109,6 +111,7 @@
     --input-bg: #ffffff;
     --hover-bg: rgba(15, 23, 42, 0.05);
     --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-menu: 0 10px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
     --toggle-bg: #cbd5e1;
     --toggle-knob: #ffffff;
     --chip-bg: #eff6ff;
@@ -561,7 +564,8 @@ body {
   font-size: 13px;
 }
 
-.field > span {
+.field > span,
+.field > label {
   color: var(--text-secondary);
   font-weight: 500;
 }
@@ -618,6 +622,113 @@ body {
 .field textarea {
   resize: vertical;
   min-height: 92px;
+}
+
+/* Custom Combobox (LLM Model Selector) */
+.combobox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.combobox input[type="text"] {
+  padding-right: 36px;
+}
+
+.combobox-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 32px;
+  border: none;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.combobox-toggle:hover {
+  background: var(--hover-bg);
+  color: var(--text-strong);
+}
+
+.combobox-chevron {
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: translateY(-1.5px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.combobox-toggle[aria-expanded="true"] .combobox-chevron {
+  transform: translateY(1.5px) rotate(-135deg);
+}
+
+.combobox-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-menu);
+}
+
+.combobox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  word-break: break-all;
+  transition: background 0.1s, color 0.1s;
+}
+
+.combobox-option:hover,
+.combobox-option.active {
+  background: var(--hover-bg);
+  color: var(--text-strong);
+}
+
+.combobox-option[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.combobox-option[aria-selected="true"].active {
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.combobox-selected-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.combobox-empty {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
 }
 
 .row {
@@ -968,3 +1079,12 @@ body {
     margin-left: auto;
   }
 }
+
+.user-voices-box { margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+.user-voices-box h3 { margin: 0 0 10px; font-size: 15px; }
+.user-voice-list { display: flex; flex-direction: column; gap: 10px; }
+.user-voice-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.user-voice-details { min-width: 0; overflow-wrap: anywhere; }
+.user-voice-details p { margin: 5px 0 0; font-size: 12px; }
+.user-voice-row button { flex-shrink: 0; }
+.user-voices-box input[type="file"] { max-width: 100%; font-size: 12px; }

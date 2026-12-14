@@ -9,8 +9,9 @@ import {
   normalizeExcludeTitleKeywords
 } from '../lib/settings.js';
 import { loadReadHistory, clearReadHistory } from '../lib/history.js';
-import { testConnection, endpointOriginPattern } from '../lib/llm.js';
+import { listModels, testConnection, endpointOriginPattern } from '../lib/llm.js';
 import { nanoAvailability, prepareNano } from '../lib/ai-provider.js';
+import { importUserVoices, listUserVoices, deleteUserVoice, USER_VOICE_CHANGED } from '../lib/tts/phonon-user-voices.js';
 import { TTSManager } from '../lib/tts/index.js';
 import {
   getPhononCacheStatus,
@@ -26,6 +27,12 @@ let toastTimer = null;
 let downloadAbort = null;
 let nanoAbort = null;
 let excludeKeywords = [];
+let availableLlmModels = [];
+let modelMenuOpen = false;
+let modelActiveIndex = -1;
+let modelFilterQuery = '';
+let silentModelsAbort = null;
+let userVoiceBusy = false;
 
 const THEME_ORDER = ['auto', 'light', 'dark'];
 const THEME_META = {
@@ -141,6 +148,82 @@ async function populateVoiceSelect(selectEl, engineId, selectedValue) {
   }
 }
 
+async function refreshUserVoiceUI() {
+  const voices = await listUserVoices();
+  const settings = await loadSettings();
+  await populateVoiceSelect($('phononVoice'), 'phonon', settings.phononVoice);
+  const container = $('userVoiceList');
+  container.replaceChildren();
+  if (!voices.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = '아직 가져온 사용자 보이스가 없습니다.';
+    container.appendChild(empty);
+    return;
+  }
+  for (const voice of voices) {
+    const row = document.createElement('div');
+    row.className = 'user-voice-row';
+    const details = document.createElement('div');
+    details.className = 'user-voice-details';
+    const title = document.createElement('strong');
+    title.textContent = `${voice.name} · ${voice.locale} · ${formatBytes(voice.size)}`;
+    const description = document.createElement('p');
+    description.className = 'muted';
+    description.textContent = voice.description || voice.filename;
+    details.append(title, description);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn danger';
+    remove.textContent = '삭제';
+    remove.setAttribute('aria-label', `${voice.name} 사용자 보이스 삭제`);
+    remove.disabled = userVoiceBusy;
+    remove.addEventListener('click', async () => {
+      remove.disabled = true;
+      try {
+        // Update the setting first so another panel never keeps a deleted selection.
+        const current = await loadSettings();
+        if (current.phononVoice === voice.id) await persistPatch({ phononVoice: 'default' });
+        await deleteUserVoice(voice.id);
+        $('userVoiceStatus').textContent = `${voice.name} 보이스를 삭제했습니다.`;
+        await refreshUserVoiceUI();
+      } catch (err) {
+        $('userVoiceStatus').textContent = `삭제 실패: ${err.message}`;
+        remove.disabled = false;
+      }
+    });
+    row.append(details, remove);
+    container.appendChild(row);
+  }
+}
+
+async function importSelectedUserVoices(event) {
+  const input = event.target;
+  if (!input.files?.length || userVoiceBusy) return;
+  userVoiceBusy = true;
+  $('userVoiceFiles').disabled = true;
+  $('userVoiceFolder').disabled = true;
+  $('userVoiceList').querySelectorAll('button').forEach(button => { button.disabled = true; });
+  $('userVoiceStatus').textContent = '보이스 파일 확인 및 가져오는 중…';
+  try {
+    const result = await importUserVoices(input.files);
+    const missing = result.missing.length ? ` · 파일 누락 ${result.missing.length}개 (${result.missing.slice(0, 5).join(', ')})` : '';
+    const others = result.otherLanguages ? ` · 한국어 외 ${result.otherLanguages}개 제외` : '';
+    $('userVoiceStatus').textContent = `${result.imported}개 보이스를 가져왔습니다${missing}${others}. 위의 Phonon 음성에서 선택해 주세요.`;
+  } catch (err) {
+    $('userVoiceStatus').textContent = `가져오기 실패: ${err.message}`;
+  } finally {
+    input.value = '';
+    userVoiceBusy = false;
+    $('userVoiceFiles').disabled = false;
+    $('userVoiceFolder').disabled = false;
+    await refreshUserVoiceUI();
+  }
+}
+
+$('userVoiceFiles').addEventListener('change', importSelectedUserVoices);
+$('userVoiceFolder').addEventListener('change', importSelectedUserVoices);
+
 async function refreshPhononStatus() {
   try {
     const s = await loadSettings();
@@ -179,6 +262,131 @@ function updateTempUI() {
   const auto = $('llmTemperatureAuto').checked;
   $('llmTemperature').disabled = auto;
   $('llmTempVal').textContent = auto ? '자동' : Number($('llmTemperature').value).toFixed(1);
+}
+
+function getFilteredLlmModels() {
+  if (!modelFilterQuery) return availableLlmModels;
+  return availableLlmModels.filter(id => id.toLowerCase().includes(modelFilterQuery));
+}
+
+function renderModelMenu() {
+  const menu = $('llmModelList');
+  menu.innerHTML = '';
+  const currentVal = $('llmModel').value.trim();
+  const items = getFilteredLlmModels();
+
+  if (!availableLlmModels.length) {
+    const empty = document.createElement('li');
+    empty.className = 'combobox-empty';
+    empty.textContent = '‘연결 테스트’를 눌러 모델 목록을 불러오세요.';
+    menu.appendChild(empty);
+    modelActiveIndex = -1;
+    return;
+  }
+
+  if (!items.length) {
+    const empty = document.createElement('li');
+    empty.className = 'combobox-empty';
+    empty.textContent = '일치하는 모델이 없습니다.';
+    menu.appendChild(empty);
+    modelActiveIndex = -1;
+    return;
+  }
+
+  if (modelActiveIndex >= items.length) modelActiveIndex = items.length - 1;
+
+  items.forEach((id, idx) => {
+    const li = document.createElement('li');
+    li.className = 'combobox-option';
+    li.setAttribute('role', 'option');
+    const isSelected = id === currentVal;
+    li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    if (idx === modelActiveIndex) li.classList.add('active');
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = id;
+    li.appendChild(nameSpan);
+
+    if (isSelected) {
+      const tag = document.createElement('span');
+      tag.className = 'combobox-selected-tag';
+      tag.textContent = '선택됨';
+      li.appendChild(tag);
+    }
+
+    li.addEventListener('mousedown', e => {
+      // Prevent input blur before selection completes.
+      e.preventDefault();
+    });
+    li.addEventListener('click', () => selectLlmModel(id));
+    menu.appendChild(li);
+  });
+}
+
+function scrollActiveModelOptionIntoView() {
+  const activeEl = $('llmModelList').querySelector('.combobox-option.active');
+  activeEl?.scrollIntoView?.({ block: 'nearest' });
+}
+
+function openModelMenu({ filter = false } = {}) {
+  if (!filter) modelFilterQuery = '';
+  modelMenuOpen = true;
+  const items = getFilteredLlmModels();
+  const currentVal = $('llmModel').value.trim();
+  const selectedIdx = items.indexOf(currentVal);
+  modelActiveIndex = selectedIdx >= 0 ? selectedIdx : (items.length ? 0 : -1);
+
+  $('llmModel').setAttribute('aria-expanded', 'true');
+  $('llmModelToggleBtn').setAttribute('aria-expanded', 'true');
+  $('llmModelList').hidden = false;
+  renderModelMenu();
+  scrollActiveModelOptionIntoView();
+}
+
+function closeModelMenu() {
+  if (!modelMenuOpen) return;
+  modelMenuOpen = false;
+  modelActiveIndex = -1;
+  modelFilterQuery = '';
+  $('llmModel').setAttribute('aria-expanded', 'false');
+  $('llmModelToggleBtn').setAttribute('aria-expanded', 'false');
+  $('llmModelList').hidden = true;
+}
+
+async function selectLlmModel(id) {
+  $('llmModel').value = id;
+  closeModelMenu();
+  await persistPatch({ llmModel: id });
+}
+
+async function refreshModelsSilently(settings) {
+  if (!settings?.llmEnabled || settings.llmProvider !== 'openai' || !settings.llmEndpoint) return;
+  const pattern = endpointOriginPattern(settings.llmEndpoint);
+  if (!pattern) return;
+  try {
+    if (typeof chrome !== 'undefined' && chrome.permissions?.contains) {
+      const hasPerm = await chrome.permissions.contains({ origins: [pattern] });
+      if (!hasPerm) return;
+    }
+    silentModelsAbort?.abort();
+    silentModelsAbort = new AbortController();
+    const timer = setTimeout(() => silentModelsAbort?.abort(), 4000);
+    try {
+      const models = await listModels({
+        endpoint: settings.llmEndpoint,
+        apiKey: settings.llmApiKey,
+        signal: silentModelsAbort.signal
+      });
+      if (Array.isArray(models) && models.length) {
+        availableLlmModels = models;
+        if (modelMenuOpen) renderModelMenu();
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    // Silent refresh: ignore offline/timeout errors without disturbing the user.
+  }
 }
 
 async function requestOriginPermissionIfNeeded(endpoint) {
@@ -303,7 +511,7 @@ async function init() {
   $('ttsEngine').value = s.ttsEngine;
   await populateVoiceSelect($('chromeVoice'), 'chrome', s.chromeVoice);
   await populateVoiceSelect($('osVoice'), 'os', s.osVoice);
-  await populateVoiceSelect($('phononVoice'), 'phonon', s.phononVoice);
+  await refreshUserVoiceUI();
 
   $('rate').value = String(s.rate);
   $('rateVal').textContent = `${s.rate.toFixed(1)}x`;
@@ -360,6 +568,7 @@ async function init() {
   updateTempUI();
   await refreshPhononStatus();
   await refreshHistoryInfo();
+  refreshModelsSilently(s);
 }
 
 function updateProviderUI() {
@@ -601,6 +810,80 @@ $('clearPhononBtn').addEventListener('click', async () => {
 });
 
 // LLM connection test & model list
+$('llmModelToggleBtn').addEventListener('click', () => {
+  if (modelMenuOpen) {
+    closeModelMenu();
+  } else {
+    openModelMenu({ filter: false });
+    $('llmModel').focus();
+  }
+});
+
+$('llmModel').addEventListener('focus', () => {
+  if (availableLlmModels.length && !modelMenuOpen) {
+    openModelMenu({ filter: false });
+  }
+});
+
+$('llmModel').addEventListener('click', () => {
+  if (availableLlmModels.length && !modelMenuOpen) {
+    openModelMenu({ filter: false });
+  }
+});
+
+$('llmModel').addEventListener('input', e => {
+  modelFilterQuery = e.target.value.trim().toLowerCase();
+  if (availableLlmModels.length) {
+    if (!modelMenuOpen) {
+      openModelMenu({ filter: true });
+    } else {
+      modelActiveIndex = 0;
+      renderModelMenu();
+    }
+  }
+});
+
+$('llmModel').addEventListener('keydown', e => {
+  const items = getFilteredLlmModels();
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (!modelMenuOpen) {
+      openModelMenu({ filter: false });
+    } else if (items.length) {
+      modelActiveIndex = (modelActiveIndex + 1) % items.length;
+      renderModelMenu();
+      scrollActiveModelOptionIntoView();
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!modelMenuOpen) {
+      openModelMenu({ filter: false });
+    } else if (items.length) {
+      modelActiveIndex = modelActiveIndex <= 0 ? items.length - 1 : modelActiveIndex - 1;
+      renderModelMenu();
+      scrollActiveModelOptionIntoView();
+    }
+  } else if (e.key === 'Enter' && !e.isComposing) {
+    if (modelMenuOpen && modelActiveIndex >= 0 && items[modelActiveIndex]) {
+      e.preventDefault();
+      selectLlmModel(items[modelActiveIndex]);
+    }
+  } else if (e.key === 'Escape') {
+    if (modelMenuOpen) {
+      e.preventDefault();
+      closeModelMenu();
+    }
+  } else if (e.key === 'Tab') {
+    closeModelMenu();
+  }
+});
+
+document.addEventListener('pointerdown', e => {
+  if (modelMenuOpen && !$('llmModelCombobox').contains(e.target)) {
+    closeModelMenu();
+  }
+});
+
 $('testLlmBtn').addEventListener('click', async () => {
   const endpoint = $('llmEndpoint').value.trim();
   const apiKey = $('llmApiKey').value.trim();
@@ -613,17 +896,12 @@ $('testLlmBtn').addEventListener('click', async () => {
     }
     const res = await testConnection({ endpoint, apiKey });
     $('llmTestStatus').textContent = res.message;
-    const dl = $('llmModelList');
-    dl.innerHTML = '';
-    res.models.forEach(id => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      dl.appendChild(opt);
-    });
-    if (!$('llmModel').value && res.models.length) {
-      $('llmModel').value = res.models[0];
-      await persistPatch({ llmModel: res.models[0] });
+    availableLlmModels = Array.isArray(res.models) ? res.models : [];
+    if (!$('llmModel').value && availableLlmModels.length) {
+      $('llmModel').value = availableLlmModels[0];
+      await persistPatch({ llmModel: availableLlmModels[0] });
     }
+    if (modelMenuOpen) renderModelMenu();
   } catch (err) {
     $('llmTestStatus').textContent = `연결 실패: ${err.message}`;
   }
@@ -638,6 +916,9 @@ $('clearHistoryBtn').addEventListener('click', async () => {
 // Reflect external storage changes (e.g., sidepanel quick settings or another options tab)
 if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[USER_VOICE_CHANGED]) {
+      refreshUserVoiceUI().catch(err => { $('userVoiceStatus').textContent = err.message; });
+    }
     if (area === 'local' && changes[SETTINGS_KEY]?.newValue) {
       applyExternalSettings(changes[SETTINGS_KEY].newValue);
     }
@@ -649,5 +930,6 @@ init();
 window.addEventListener('pagehide', () => {
   nanoAbort?.abort();
   downloadAbort?.abort();
+  silentModelsAbort?.abort();
   tts.dispose();
 });

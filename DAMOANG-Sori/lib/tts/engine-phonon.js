@@ -10,6 +10,7 @@ import {
   resolvePhononVoice
 } from './phonon-models.js';
 import { getPhononCacheStatus } from './phonon-download.js';
+import { listUserVoices, getUserVoice, isUserVoiceId } from './phonon-user-voices.js';
 import { sanitizeForPhonon } from '../normalize.js';
 
 async function loadVendorPhonon(options) {
@@ -19,7 +20,10 @@ async function loadVendorPhonon(options) {
 }
 
 export class PhononTTSEngine {
-  constructor() {
+  constructor({ loadVendor = loadVendorPhonon, cacheStatus = getPhononCacheStatus } = {}) {
+    this._loadVendor = loadVendor;
+    this._cacheStatus = cacheStatus;
+    this.preparedVoice = null;
     this.id = 'phonon';
     this.instance = null;
     this.loadedKey = '';
@@ -47,6 +51,9 @@ export class PhononTTSEngine {
         name: `${id} · ${meta.label}`,
         lang: 'ko',
         remote: false
+      })),
+      ...(await listUserVoices()).map(voice => ({
+        id: voice.id, name: `사용자 · ${voice.name}`, lang: 'ko', remote: false
       }))
     ];
   }
@@ -74,12 +81,14 @@ export class PhononTTSEngine {
 
   async _prepare({ voice = 'Yerin', device = 'auto', tempo = 0, onProgress = () => {} } = {}) {
     if (!this.supported()) throw new Error('이 브라우저에서는 Phonon WASM TTS를 지원하지 않습니다.');
-    const resolvedVoice = resolvePhononVoice(voice);
+    const custom = isUserVoiceId(voice) ? await getUserVoice(voice) : null;
+    const resolvedVoice = custom?.id || resolvePhononVoice(voice);
+    const baseVoice = custom ? 'default' : resolvedVoice;
     const delta = phononDurationDelta(tempo);
-    const key = `${resolvedVoice}|${device}|${delta}`;
+    const key = `${resolvedVoice}|${custom?.digest || 'builtin'}|${device}|${delta}`;
     if (this.instance && this.loadedKey === key) return;
 
-    const status = await getPhononCacheStatus(resolvedVoice);
+    const status = await this._cacheStatus(baseVoice);
     if (!status.ready) {
       throw new Error('Phonon 한국어 모델이 아직 다운로드되지 않았습니다. 설정에서 먼저 다운로드해 주세요.');
     }
@@ -92,7 +101,7 @@ export class PhononTTSEngine {
 
     const version = this._disposeVersion;
     onProgress({ phase: 'loading', fraction: null, message: 'Phonon 모델 불러오는 중…' });
-    const instance = await loadVendorPhonon({
+    const instance = await this._loadVendor({
       lang: 'ko',
       device,
       quant: 'q8',
@@ -102,18 +111,24 @@ export class PhononTTSEngine {
         config: phononBaseFileUrl('config.json'),
         tokenizer: phononBaseFileUrl('tokenizer.json'),
         weights: { q8: phononBaseFileUrl('model.q8.gguf') },
-        voices: { [resolvedVoice]: phononVoiceUrl(resolvedVoice) },
-        defaultVoice: resolvedVoice
+        voices: { [baseVoice]: phononVoiceUrl(baseVoice) },
+        defaultVoice: baseVoice
       },
       onProgress: p => {
         const frac = p?.total ? p.loaded / p.total : null;
         onProgress({ phase: 'restoring', fraction: frac, message: 'Phonon 모델 초기화 중…' });
       }
     });
-    if (version !== this._disposeVersion) {
+    try {
+      if (version !== this._disposeVersion) throw new DOMException('Aborted', 'AbortError');
+      if (custom) await instance.addVoice(custom.id, custom.blob);
+      if (version !== this._disposeVersion) throw new DOMException('Aborted', 'AbortError');
+    } catch (err) {
       instance.dispose();
-      throw new DOMException('Aborted', 'AbortError');
+      if (err?.name === 'AbortError') throw err;
+      throw new Error(`사용자 보이스를 불러오지 못했습니다. Phonon 호환 파일인지 확인해 주세요. ${err.message}`);
     }
+    this.preparedVoice = resolvedVoice;
     this.instance = instance;
     this.loadedKey = key;
     onProgress({ phase: 'ready', fraction: 1, message: 'Phonon 준비 완료' });
@@ -136,7 +151,7 @@ export class PhononTTSEngine {
     if (this.gain) this.gain.gain.value = Math.max(0, Math.min(1, Number(volume) ?? 1));
     this.cursor = this.audio.currentTime;
 
-    const resolvedVoice = resolvePhononVoice(voice);
+    const resolvedVoice = this.preparedVoice || resolvePhononVoice(voice);
     const stream = this.instance.stream(clean, { voice: resolvedVoice, signal });
     this.stream = stream;
     void stream.done.catch(() => undefined);
@@ -228,6 +243,7 @@ export class PhononTTSEngine {
     try { this.instance?.dispose(); } catch { /* ignore */ }
     this.instance = null;
     this.loadedKey = '';
+    this.preparedVoice = null;
     if (this.audio) {
       void this.audio.close();
       this.audio = null;
