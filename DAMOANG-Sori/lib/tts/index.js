@@ -1,4 +1,4 @@
-import { normalizeOrdinals, stripHangulJamo } from '../normalize.js';
+import { applyPronunciationDict, normalizeOrdinals, stripHangulJamo } from '../normalize.js';
 import { ChromeTTSEngine } from './engine-chrome-tts.js';
 import { PhononTTSEngine } from './engine-phonon.js';
 
@@ -26,6 +26,9 @@ export class TTSManager {
 
   async speak(text, settings, { signal, onProgress } = {}) {
     // Includes generated intros and LLM output, which bypass normalizePost().
+    if (settings.pronunciationDict) {
+      text = applyPronunciationDict(text, settings.pronunciationDict);
+    }
     text = stripHangulJamo(normalizeOrdinals(text))
       .replace(/\s+([.,?!])/g, '$1')
       .replace(/\s+/g, ' ')
@@ -40,6 +43,7 @@ export class TTSManager {
         device: settings.phononDevice,
         tempo: settings.phononTempo,
         volume: settings.volume,
+        silenceSpecialChars: settings.phononSilenceSpecialChars ?? true,
         signal,
         onProgress
       });

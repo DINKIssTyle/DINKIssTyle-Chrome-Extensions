@@ -134,8 +134,17 @@ export class PhononTTSEngine {
     onProgress({ phase: 'ready', fraction: 1, message: 'Phonon 준비 완료' });
   }
 
-  async speak(text, { voice = 'Yerin', device = 'auto', tempo = 0, volume = 1.0, signal, onProgress } = {}) {
-    const clean = sanitizeForPhonon(text);
+  async speak(text, {
+    voice = 'Yerin',
+    device = 'auto',
+    tempo = 0,
+    volume = 1.0,
+    pronunciationDict,
+    silenceSpecialChars = true,
+    signal,
+    onProgress
+  } = {}) {
+    const clean = sanitizeForPhonon(text, { pronunciationDict, silenceSpecialChars });
     if (!clean) return;
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 

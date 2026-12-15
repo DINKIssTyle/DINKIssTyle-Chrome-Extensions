@@ -85,6 +85,110 @@ export function numberToKorean(n) {
 const NATIVE_ONES = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
 const NATIVE_TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
 
+/** Native Korean determiner form for 1..99 (20 -> '스무', 21 -> '스물한'). */
+export function koreanNativeDeterminer(n) {
+  if (n === 20) return '스무';
+  return NATIVE_TENS[Math.floor(n / 10)] + NATIVE_ONES[n % 10];
+}
+
+/** Sino-Korean number reading for 0..59 (used for 13~23시, 분, 초). */
+export function koreanSinoNumber(n) {
+  if (n === 0) return '영';
+  const t = Math.floor(n / 10);
+  const o = n % 10;
+  const head = t === 1 ? '십' : (t > 1 ? `${DIGITS_SINO[t]}십` : '');
+  return head + DIGITS_SINO[o];
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Apply user pronunciation dictionary substitutions sorted by source length descending
+ * (e.g. ㅎㄷㄷ -> ㅎㄷ -> ㅎ, km/h, ^^).
+ */
+export function applyPronunciationDict(text, dict) {
+  const s = String(text || '');
+  if (!s || !dict) return s;
+
+  const map = new Map();
+  const addEntry = (from, to) => {
+    const key = String(from ?? '').normalize('NFC');
+    if (!key) return;
+    map.set(key, String(to ?? '').normalize('NFC'));
+  };
+
+  if (dict instanceof Map) {
+    for (const [k, v] of dict.entries()) addEntry(k, v);
+  } else if (Array.isArray(dict)) {
+    for (const item of dict) {
+      if (Array.isArray(item)) addEntry(item[0], item[1]);
+      else if (item && typeof item === 'object') {
+        addEntry(item.from ?? item.source ?? item.key, item.to ?? item.target ?? item.value);
+      }
+    }
+  } else if (typeof dict === 'object') {
+    for (const [k, v] of Object.entries(dict)) addEntry(k, v);
+  }
+
+  if (map.size === 0) return s;
+
+  const keys = [...map.keys()].sort((a, b) => b.length - a.length);
+  const re = new RegExp(keys.map(escapeRegExp).join('|'), 'g');
+  return s.normalize('NFC').replace(re, m => map.get(m));
+}
+
+const KOREAN_TIME_RE = /(?<![0-9:])([0-1]?[0-9]|2[0-3]):([0-5][0-9])(?::([0-5][0-9]))?(?![0-9:])/g;
+
+/**
+ * Convert H:MM, HH:MM, H:MM:SS into spoken Korean time.
+ * Excludes ratios/scores (3:2, 16:9, 1:100) and colon chains via exact 2-digit minutes and boundaries.
+ */
+export function convertKoreanTime(text) {
+  return String(text || '').replace(KOREAN_TIME_RE, (_, hStr, mStr, sStr) => {
+    const h = Number(hStr);
+    const m = Number(mStr);
+    const parts = [];
+    if (h === 0) {
+      parts.push('영 시');
+    } else if (h <= 12) {
+      parts.push(`${koreanNativeDeterminer(h)} 시`);
+    } else {
+      parts.push(`${koreanSinoNumber(h)} 시`);
+    }
+    if (m > 0) {
+      parts.push(`${koreanSinoNumber(m)} 분`);
+    }
+    if (sStr !== undefined) {
+      const sec = Number(sStr);
+      if (sec > 0) {
+        parts.push(`${koreanSinoNumber(sec)} 초`);
+      }
+    }
+    return parts.join(' ');
+  });
+}
+
+const KOREAN_COUNTER_RE = /(?<![0-9.])([1-9][0-9]?)\s?(시간|마리|켤레|송이|자루|가지|군데|조각|그릇|접시|봉지|상자|박스|포기|명|개|권|대|잔|병|벌|장|채|척|살|시|달|번|곳|줄|알|통|판|쪽)/g;
+
+/**
+ * Convert 1..99 + native Korean counters into "{고유어_관형사형} {단위}".
+ * Preserves decimals (3.5개), >= 100 (100명), Sino-Korean units (3000원),
+ * and '시' exceptions (> 12 like 15시, or followed by '대' like 3시대).
+ */
+export function convertKoreanCounters(text) {
+  const source = String(text || '');
+  return source.replace(KOREAN_COUNTER_RE, (match, numStr, unit, offset) => {
+    const n = Number(numStr);
+    if (unit === '시') {
+      if (n > 12) return match;
+      if (source[offset + match.length] === '대') return match;
+    }
+    return `${koreanNativeDeterminer(n)} ${unit}`;
+  });
+}
+
 /** Spell out ordinal counters even for engines that normalize other numbers themselves. */
 export function normalizeOrdinals(text) {
   return String(text || '').replace(/(?<![\d.,+\-])(\d+(?:,\d{3})*)\s*번째/g, (match, digits) => {
@@ -93,9 +197,7 @@ export function normalizeOrdinals(text) {
     if (n === 1) return '첫 번째';
     const rest = n % 100;
     const prefix = n >= 100 ? numberToKorean(n - rest) : '';
-    const tens = Math.floor(rest / 10);
-    const ones = rest % 10;
-    const native = rest === 20 ? '스무' : NATIVE_TENS[tens] + NATIVE_ONES[ones];
+    const native = rest > 0 ? koreanNativeDeterminer(rest) : '';
     return `${prefix}${native} 번째`;
   });
 }
@@ -130,21 +232,44 @@ export function stripHangulJamo(text) {
 }
 
 /**
- * Strictly sanitize text for Phonon TTS:
- * - normalizes Unicode punctuation variants to basic ASCII punctuation (.,?!)
- * - keeps only speakable characters (가-힣, A-Za-z, 0-9, whitespace) and basic punctuation (.,?!)
- * - strips all other special characters, symbols, emojis, and standalone Hangul Jamo
- * - returns '' if no speakable character remains
+ * Preprocess and sanitize text for Phonon TTS in strict pipeline order:
+ * 1. User pronunciation dictionary substitution (longest key first)
+ * 2. Korean time conversion (H:MM, HH:MM, H:MM:SS) before special-char silencing
+ * 3. Korean native counter conversion (1..99 + native units) after time conversion
+ * 4. Undefined special character silencing ([^\p{L}\p{N}\s.,?!] -> space, plus standalone Jamo)
+ * 5. Whitespace and punctuation normalization
+ * Returns '' if no speakable character remains.
+ * @param {string} text
+ * @param {{pronunciationDict?:Record<string,string>|Map<string,string>|Array, silenceSpecialChars?:boolean}} [opts]
  */
-export function sanitizeForPhonon(text) {
+export function sanitizeForPhonon(text, opts = {}) {
+  const { pronunciationDict = null, silenceSpecialChars = true } = opts || {};
   let s = String(text || '').normalize('NFC').replace(/[\u200b-\u200d\ufeff]/g, '');
   if (!s.trim()) return '';
-  s = s
-    .replace(/[。｡…⋯‥]/g, '.')
-    .replace(/[，、､]/g, ',')
-    .replace(/？/g, '?')
-    .replace(/！/g, '!');
-  s = s.replace(/[^가-힣A-Za-z0-9\s.,?!]/g, ' ');
+
+  // 1. User pronunciation dictionary (descending key length)
+  if (pronunciationDict) {
+    s = applyPronunciationDict(s, pronunciationDict);
+  }
+
+  // 2. Korean time conversion (before ':' is silenced)
+  s = convertKoreanTime(s);
+
+  // 3. Korean native counter conversion (after time conversion)
+  s = convertKoreanCounters(s);
+
+  // 4. Undefined special character silencing
+  if (silenceSpecialChars) {
+    s = s
+      .replace(/[。｡…⋯‥]/g, '.')
+      .replace(/[，、､]/g, ',')
+      .replace(/？/g, '?')
+      .replace(/！/g, '!');
+    s = stripHangulJamo(s);
+    s = s.replace(/[^\p{L}\p{N}\s.,?!]/gu, ' ');
+  }
+
+  // 5. Whitespace and punctuation normalization
   s = s
     .replace(/\.{2,}/g, '.')
     .replace(/,{2,}/g, ',')
@@ -154,7 +279,8 @@ export function sanitizeForPhonon(text) {
     .replace(/\s+/g, ' ')
     .replace(/^[.,?!]+\s*/, '')
     .trim();
-  return /[가-힣A-Za-z0-9]/.test(s) ? s : '';
+
+  return /[\p{L}\p{N}]/u.test(s) ? s : '';
 }
 
 function replaceEmoticonsAndNoise(text) {

@@ -8,7 +8,12 @@ import {
   normalizePost,
   normalizeOrdinals,
   stripHangulJamo,
-  sanitizeForPhonon
+  sanitizeForPhonon,
+  koreanNativeDeterminer,
+  koreanSinoNumber,
+  applyPronunciationDict,
+  convertKoreanTime,
+  convertKoreanCounters
 } from '../lib/normalize.js';
 import { TTSManager } from '../lib/tts/index.js';
 import { PhononTTSEngine } from '../lib/tts/engine-phonon.js';
@@ -224,4 +229,89 @@ test('PhononTTSEngine skips synthesis when sanitized text has nothing speakable 
   assert.equal(unlockCalls, 1);
   assert.equal(prepareCalls, 1);
   assert.deepEqual(streamed, ['공지 안녕하세요. 잘 들리나요? 네!']);
+
+  // Korean time & counter rules apply before Phonon streaming
+  await engine.speak('오후 3:40에 3명이 커피 2잔을 4시간 동안 마셨어요. 비율은 16:9');
+  assert.equal(
+    streamed[1],
+    '오후 세 시 사십 분에 세 명이 커피 두 잔을 네 시간 동안 마셨어요. 비율은 16 9'
+  );
+});
+
+test('Phonon TTS Korean number tables (native determiner 1..99 & sino 0..59)', () => {
+  assert.equal(koreanNativeDeterminer(1), '한');
+  assert.equal(koreanNativeDeterminer(2), '두');
+  assert.equal(koreanNativeDeterminer(3), '세');
+  assert.equal(koreanNativeDeterminer(4), '네');
+  assert.equal(koreanNativeDeterminer(12), '열두');
+  assert.equal(koreanNativeDeterminer(20), '스무');
+  assert.equal(koreanNativeDeterminer(21), '스물한');
+  assert.equal(koreanNativeDeterminer(29), '스물아홉');
+  assert.equal(koreanNativeDeterminer(34), '서른네');
+  assert.equal(koreanNativeDeterminer(99), '아흔아홉');
+
+  assert.equal(koreanSinoNumber(0), '영');
+  assert.equal(koreanSinoNumber(5), '오');
+  assert.equal(koreanSinoNumber(10), '십');
+  assert.equal(koreanSinoNumber(13), '십삼');
+  assert.equal(koreanSinoNumber(15), '십오');
+  assert.equal(koreanSinoNumber(23), '이십삼');
+  assert.equal(koreanSinoNumber(40), '사십');
+  assert.equal(koreanSinoNumber(59), '오십구');
+});
+
+test('Phonon TTS preprocessing regression suite (time, counters, special chars, pipeline order)', () => {
+  // 1. 1~4 determiners + 시간 priority over 시
+  assert.equal(
+    sanitizeForPhonon('3명이 커피 2잔과 케이크 1조각을 4시간 동안'),
+    '세 명이 커피 두 잔과 케이크 한 조각을 네 시간 동안'
+  );
+  // 2. 20 -> 스무 vs 21 -> 스물한
+  assert.equal(
+    sanitizeForPhonon('20살 21명 34개'),
+    '스무 살 스물한 명 서른네 개'
+  );
+  // 3. Decimals, >= 100, Sino units, 시 exceptions (>12 and 시대)
+  assert.equal(
+    sanitizeForPhonon('3.5개, 100명, 3000원, 15시, 3시대'),
+    '3.5개, 100명, 3000원, 15시, 3시대'
+  );
+  // 4. 12/24-hour time, 00 minute omission, seconds
+  assert.equal(
+    sanitizeForPhonon('오후 3:40에 만나서 09:05, 12:00, 15:30, 3:40:15'),
+    '오후 세 시 사십 분에 만나서 아홉 시 오 분, 열두 시, 십오 시 삼십 분, 세 시 사십 분 십오 초'
+  );
+  // 5. Ratio / score with 1-digit minute must not be misread as time
+  assert.equal(
+    sanitizeForPhonon('비율은 16:9, 스코어 3:2'),
+    '비율은 16 9, 스코어 3 2'
+  );
+  assert.equal(
+    sanitizeForPhonon('비율은 16:9, 스코어 3:2', { silenceSpecialChars: false }),
+    '비율은 16:9, 스코어 3:2'
+  );
+
+  // Additional time edge cases: 0:00, 00:05, 3:40:00, 1:100, colon chain
+  assert.equal(convertKoreanTime('0:00 00:05 23:59 3:40:00'), '영 시 영 시 오 분 이십삼 시 오십구 분 세 시 사십 분');
+  assert.equal(convertKoreanTime('1:100 12:34:56:78 24:00 12:60'), '1:100 12:34:56:78 24:00 12:60');
+
+  // Additional counter edge cases: space before unit, 1시..12시 vs 13시, 시대
+  assert.equal(convertKoreanCounters('1시 12시 13시 12시대 4 시간'), '한 시 열두 시 13시 12시대 네 시간');
+
+  // Pipeline order: user pronunciation dict runs first (descending key length) before jamo/symbol silencing
+  const dict = {
+    'ㅎ': '하',
+    'ㅎㄷ': '후덜',
+    'ㅎㄷㄷ': '후덜덜',
+    'km/h': '킬로미터 퍼 아워',
+    '^^': '웃음'
+  };
+  assert.equal(
+    applyPronunciationDict('ㅎㄷㄷ ㅎㄷ ㅎ 80km/h ^^', dict),
+    '후덜덜 후덜 하 80킬로미터 퍼 아워 웃음'
+  );
+  assert.equal(
+    sanitizeForPhonon('ㅎㄷㄷ 시속 80km/h ^^ 오후 3:40에 3명!', { pronunciationDict: dict }),
+    '후덜덜 시속 80킬로미터 퍼 아워 웃음 오후 세 시 사십 분에 세 명!'
+  );
 });
