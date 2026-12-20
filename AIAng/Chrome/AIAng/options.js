@@ -277,6 +277,10 @@ async function handleSaveProvider() {
     const response = await enqueueSave(() => sendMessage({ type: 'PATCH_SETTINGS', settings: providerSettings }));
     if (!response?.ok) throw new Error(response?.error || 'AI 제공자 설정을 저장하지 못했습니다.');
     savedSettings = response.settings;
+    endpoint.value = savedSettings.endpoint;
+    apiKey.value = savedSettings.apiKey;
+    model.value = savedSettings.model;
+    temperature.value = savedSettings.temperature;
     if (saveProviderButton) selectionStatus(saveProviderButton, 'AI 제공자 설정을 저장했습니다.');
     showStatus('AI 제공자 설정을 저장했습니다.', 'success');
     showOptionsToast('AI 제공자 설정을 저장했습니다.', 'success');

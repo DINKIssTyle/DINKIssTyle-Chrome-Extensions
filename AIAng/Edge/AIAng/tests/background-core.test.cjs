@@ -899,7 +899,7 @@ test('floating assistant is opt-in and public settings expose a validated positi
   assert.equal((await centerCore.handleMessage({type:'GET_SETTINGS'})).settings.floatingAssistantPosition,'center');
 });
 
-test('selection patches preserve unrelated settings and reject content-page writes', async () => {
+test('settings patches persist valid keys, preserve unrelated settings, and reject content-page writes', async () => {
   let stored = { endpoint: 'http://localhost:1234/v1', apiKey: 'saved-key', personalization: 'saved note', temperature: 0.7, floatingAssistantHeight: 'default' };
   const writes = [];
   const instance = loadCore(fetch, { chromeOverrides: { storage: { local: {
@@ -907,14 +907,32 @@ test('selection patches preserve unrelated settings and reject content-page writ
     set: async patch => { writes.push({ ...patch }); stored = { ...stored, ...patch }; }
   } } } });
   const sender = { url: 'chrome-extension://test/options.html' };
-  await instance.handleMessage({ type: 'PATCH_SETTINGS', settings: { floatingAssistantHeight: 'high', endpoint: 'http://draft.invalid', apiKey: 'draft-key', personalization: 'draft note' } }, sender);
+  await instance.handleMessage({ type: 'PATCH_SETTINGS', settings: { floatingAssistantHeight: 'high', unknownField: 'ignored' } }, sender);
   assert.deepEqual(writes[0], { floatingAssistantHeight: 'high' });
   assert.equal(stored.apiKey, 'saved-key');
+  assert.equal(stored.endpoint, 'http://localhost:1234/v1');
   assert.equal(stored.personalization, 'saved note');
+  const providerResult = await instance.handleMessage({
+    type: 'PATCH_SETTINGS',
+    settings: { provider: 'openai', endpoint: 'https://api.example.com:8443/v1/', apiKey: '  new-secret-key  ', model: 'gpt-test', temperature: 1.2, temperatureAuto: false }
+  }, sender);
+  assert.equal(providerResult.settings.endpoint, 'https://api.example.com:8443/v1');
+  assert.equal(providerResult.settings.apiKey, 'new-secret-key');
+  assert.equal(providerResult.settings.model, 'gpt-test');
+  assert.equal(providerResult.settings.temperature, 1.2);
+  assert.equal(providerResult.settings.personalization, 'saved note');
+  assert.equal(providerResult.settings.floatingAssistantHeight, 'high');
+  const personalizationResult = await instance.handleMessage({
+    type: 'PATCH_SETTINGS',
+    settings: { personalization: '  updated note  ' }
+  }, sender);
+  assert.equal(personalizationResult.settings.personalization, 'updated note');
+  assert.equal(personalizationResult.settings.endpoint, 'https://api.example.com:8443/v1');
+  assert.equal(personalizationResult.settings.apiKey, 'new-secret-key');
   const result = await instance.handleMessage({ type: 'PATCH_SETTINGS', settings: { provider: 'gemini', enabled: false, fontSizeCustom: 'large' } }, sender);
   assert.equal(result.settings.provider, 'gemini');
   assert.equal(result.settings.floatingAssistantHeight, 'high');
-  assert.equal(result.settings.temperature, 0.7);
+  assert.equal(result.settings.temperature, 1.2);
   await instance.handleMessage({ type: 'PATCH_SETTINGS', settings: { floatingAssistantHeight: 'invalid' } }, sender);
   assert.equal(stored.floatingAssistantHeight, 'default');
   await assert.rejects(instance.handleMessage({ type: 'PATCH_SETTINGS', settings: { enabled: true } }, { url: 'https://damoang.net/free' }), /설정 화면/);

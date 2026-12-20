@@ -162,13 +162,10 @@ async function handleMessage(message, sender) {
     }
     case 'PATCH_SETTINGS': {
       assertExtensionPage(sender);
-      // Only persist explicit selections; never overwrite unsaved text fields.
-      const selectable = new Set(['enabled', 'provider', 'model', 'temperatureAuto',
-        'fontSizeMode', 'fontSizeCustom', 'geminiKeepAlive', 'usePostImageCapture',
-        'floatingAssistantEnabled', 'floatingAssistantPosition', 'floatingAssistantHeight', 'floatingAssistantSize', 'floatingAssistantType']);
+      const allowedKeys = new Set(Object.keys(DEFAULT_SETTINGS));
       const sanitized = sanitizeSettings(message.settings);
       const patch = Object.fromEntries(Object.keys(message.settings || {})
-        .filter(key => selectable.has(key)).map(key => [key, sanitized[key]]));
+        .filter(key => allowedKeys.has(key)).map(key => [key, sanitized[key]]));
       await chrome.storage.local.set(patch);
       const saved = await getSettings();
       syncGeminiKeepAliveState(saved).catch(() => {});
