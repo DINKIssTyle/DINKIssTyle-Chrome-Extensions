@@ -1,5 +1,5 @@
 // background.js (MV3 service worker)
-// - "Article View" context menu
+// - "Article View" toolbar action & context menu
 // - Extract article content and open reader window
 
 const MENU_ID = "article_view";
@@ -19,26 +19,27 @@ chrome.runtime.onInstalled.addListener(() => {
     });
 });
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId !== MENU_ID) return;
+async function openArticleView(tab) {
+    if (!tab || !tab.id) return;
 
     try {
-        // First, try to inject the content script in case it's not loaded
+        let response;
         try {
-            await chrome.scripting.executeScript({
-                target: { tabId: tab.id },
-                files: ["content.js"]
-            });
-        } catch (injectError) {
-            // Script may already be injected or page doesn't allow injection
-            console.log("[Article View] Script injection skipped:", injectError.message);
+            response = await chrome.tabs.sendMessage(tab.id, { action: "extractArticle" });
+        } catch (msgError) {
+            // Content script not loaded yet; inject it and retry
+            try {
+                await chrome.scripting.executeScript({
+                    target: { tabId: tab.id },
+                    files: ["content.js"]
+                });
+            } catch (injectError) {
+                console.log("[Article View] Script injection skipped:", injectError.message);
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 100));
+            response = await chrome.tabs.sendMessage(tab.id, { action: "extractArticle" });
         }
-
-        // Small delay to ensure script is ready
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        // Send message to content script to extract article
-        const response = await chrome.tabs.sendMessage(tab.id, { action: "extractArticle" });
 
         if (!response || !response.success) {
             console.log("[Article View] Extraction failed:", response?.error);
@@ -75,4 +76,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     } catch (e) {
         console.error("[Article View] Error:", e);
     }
+}
+
+chrome.action.onClicked.addListener((tab) => {
+    openArticleView(tab);
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== MENU_ID) return;
+    openArticleView(tab);
 });

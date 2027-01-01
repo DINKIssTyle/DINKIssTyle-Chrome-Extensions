@@ -15,27 +15,108 @@
             <span class="site-name" id="siteName"></span>
         </div>
         <div class="toolbar-right">
-            <button id="zoomOut" class="toolbar-btn toolbar-btn-icon" title="Zoom Out">
-                <span class="btn-label">−</span>
-            </button>
-            <button id="zoomIn" class="toolbar-btn toolbar-btn-icon" title="Zoom In">
-                <span class="btn-label">+</span>
-            </button>
-            <button id="fontToggle" class="toolbar-btn" title="Toggle Font">
-                <span class="btn-label">Serif</span>
-            </button>
-            <button id="themeToggle" class="toolbar-btn" title="Toggle Theme">
-                <span class="btn-label">Light</span>
-            </button>
-            <button id="savePdf" class="toolbar-btn" title="Save as PDF">
-                <span class="btn-label">PDF</span>
-            </button>
-            <button id="advSettings" class="toolbar-btn" title="Advanced Settings">
-                <span class="btn-label">Adv</span>
-            </button>
-            <button id="fullscreenToggle" class="toolbar-btn toolbar-btn-icon" title="Toggle Fullscreen">
-                <span class="btn-label">⛶</span>
-            </button>
+            <div class="toolbar-group">
+                <button id="zoomOut" class="toolbar-btn toolbar-btn-icon" title="Zoom Out" aria-label="Zoom Out">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="20" y1="20" x2="16.1" y2="16.1"></line>
+                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                    </svg>
+                </button>
+                <button id="zoomIn" class="toolbar-btn toolbar-btn-icon" title="Zoom In" aria-label="Zoom In">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="20" y1="20" x2="16.1" y2="16.1"></line>
+                        <line x1="11" y1="8" x2="11" y2="14"></line>
+                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <span class="toolbar-divider" aria-hidden="true"></span>
+
+            <div class="toolbar-group">
+                <button id="fontToggle" class="toolbar-btn" title="Toggle Font" aria-label="Toggle Font">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="5 7 5 5 19 5 19 7"></polyline>
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="9" y1="19" x2="15" y2="19"></line>
+                    </svg>
+                    <span class="btn-label">Serif</span>
+                </button>
+                <button id="themeToggle" class="toolbar-btn" title="Theme: Auto" aria-label="Toggle Theme">
+                    <!-- Auto theme icon -->
+                    <svg class="toolbar-icon theme-icon" data-theme-icon="auto" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8"></circle>
+                        <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"></path>
+                    </svg>
+                    <!-- Light theme icon -->
+                    <svg class="toolbar-icon theme-icon" data-theme-icon="light" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <line x1="12" y1="2.5" x2="12" y2="5"></line>
+                        <line x1="12" y1="19" x2="12" y2="21.5"></line>
+                        <line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line>
+                        <line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line>
+                        <line x1="2.5" y1="12" x2="5" y2="12"></line>
+                        <line x1="19" y1="12" x2="21.5" y2="12"></line>
+                        <line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line>
+                        <line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line>
+                    </svg>
+                    <!-- Dark theme icon -->
+                    <svg class="toolbar-icon theme-icon" data-theme-icon="dark" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"></path>
+                        <path d="M18.5 4.5v2.5M17.25 5.75h2.5" stroke-width="1.5"></path>
+                    </svg>
+                    <span class="btn-label">Auto</span>
+                </button>
+            </div>
+
+            <span class="toolbar-divider" aria-hidden="true"></span>
+
+            <div class="toolbar-group">
+                <button id="ttsToggle" class="toolbar-btn" title="TTS 듣기" aria-label="Listen with TTS">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 3 9 3 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.2 8.8a4.8 4.8 0 0 1 0 6.4"></path>
+                        <path d="M18.6 5.6a9.2 9.2 0 0 1 0 12.8"></path>
+                    </svg>
+                    <span class="btn-label">TTS</span>
+                </button>
+                <button id="savePdf" class="toolbar-btn" title="Save as PDF" aria-label="Save as PDF">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 3 14 8 19 8"></polyline>
+                        <line x1="9" y1="13" x2="15" y2="13"></line>
+                        <line x1="9" y1="16.5" x2="13" y2="16.5"></line>
+                    </svg>
+                    <span class="btn-label">PDF</span>
+                </button>
+                <button id="advSettings" class="toolbar-btn" title="Advanced Settings" aria-label="Advanced Settings">
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="6" x2="20" y2="6"></line>
+                        <circle cx="9" cy="6" r="2" fill="var(--bg-modal)"></circle>
+                        <line x1="4" y1="12" x2="20" y2="12"></line>
+                        <circle cx="15" cy="12" r="2" fill="var(--bg-modal)"></circle>
+                        <line x1="4" y1="18" x2="20" y2="18"></line>
+                        <circle cx="10" cy="18" r="2" fill="var(--bg-modal)"></circle>
+                    </svg>
+                    <span class="btn-label">Adv</span>
+                </button>
+                <button id="fullscreenToggle" class="toolbar-btn toolbar-btn-icon" title="Enter Fullscreen" aria-label="Toggle Fullscreen">
+                    <svg class="toolbar-icon fs-icon" data-fs-icon="enter" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 4 20 4 20 9"></polyline>
+                        <polyline points="9 20 4 20 4 15"></polyline>
+                        <line x1="20" y1="4" x2="14.5" y2="9.5"></line>
+                        <line x1="4" y1="20" x2="9.5" y2="14.5"></line>
+                    </svg>
+                    <svg class="toolbar-icon fs-icon" data-fs-icon="exit" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <polyline points="14 9 14 4 19 4"></polyline>
+                        <polyline points="10 15 10 20 5 20"></polyline>
+                        <line x1="14" y1="9" x2="20" y2="3"></line>
+                        <line x1="10" y1="15" x2="4" y2="21"></line>
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -70,6 +151,25 @@
         <div class="article-meta" id="articleMeta"></div>
         <div class="article-body" id="articleBody"></div>
     </main>
+
+    <!-- Compact TTS Playback Bar -->
+    <div id="ttsBar" class="tts-bar" role="region" aria-label="TTS Player" hidden>
+        <button id="ttsPlayPause" class="tts-btn tts-btn-primary" title="재생 / 일시정지" aria-label="Play or Pause">
+            <svg id="ttsIconPlay" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg id="ttsIconPause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true" hidden>
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+        </button>
+        <div class="tts-progress-wrap">
+            <input type="range" id="ttsSeek" class="tts-seek" min="0" max="0" value="0" step="1" aria-label="TTS Progress">
+        </div>
+        <span id="ttsCounter" class="tts-counter">0/0</span>
+        <button id="ttsRate" class="tts-btn tts-btn-rate" title="재생 속도">1.0x</button>
+        <button id="ttsClose" class="tts-btn tts-btn-close" title="닫기" aria-label="Close TTS">✕</button>
+    </div>
 
     <script src="reader.js"></script>
 </body>

@@ -28,6 +28,14 @@
             "run_at": "document_end"
         }
     ],
+    "action": {
+        "default_title": "Article View",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        }
+    },
     "icons": {
         "16": "icons/icon16.png",
         "48": "icons/icon48.png",

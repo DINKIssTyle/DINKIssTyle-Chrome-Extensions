@@ -2,6 +2,9 @@
 // Uses heuristics to find the main content area and extract clean HTML
 
 (function () {
+    if (window.__articleViewInjected) return;
+    window.__articleViewInjected = true;
+
     // Listen for messages from background script
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.action === "extractArticle") {
