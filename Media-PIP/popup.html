@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media PiP</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Media PiP" class="logo" />
+        <div>
+          <h1>Media PiP</h1>
+          <p class="subtitle">Always-on-top player with subtitles</p>
+        </div>
+      </div>
+      <span id="statusBadge" class="badge badge-idle">Checking</span>
+    </header>
+
+    <section class="status-card">
+      <div class="status-row">
+        <span class="label">Current Site</span>
+        <span id="siteName" class="value">-</span>
+      </div>
+      <div class="status-row">
+        <span class="label">Video Detection</span>
+        <span id="videoStatus" class="value">Checking...</span>
+      </div>
+    </section>
+
+    <button id="toggleBtn" class="primary-btn" disabled>
+      <span class="btn-icon">⧉</span>
+      <span id="toggleBtnText">Open Media PiP</span>
+    </button>
+
+    <p id="feedbackMsg" class="feedback" hidden></p>
+
+    <div class="divider"></div>
+
+    <section class="settings">
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Floating PiP Button</span>
+          <span class="setting-desc">Show on top-right when hovering video</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="showHoverButton" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Keyboard Shortcut (<kbd>Alt</kbd> + <kbd>P</kbd>)</span>
+          <span class="setting-desc">Toggle PiP directly on the page</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enableShortcut" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Standard Video PiP Fallback</span>
+          <span class="setting-desc">Fall back if Document PiP is unavailable</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="allowVideoPipFallback" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row column">
+        <div class="setting-info">
+          <span class="setting-title">Default Window Size</span>
+        </div>
+        <div class="preset-group" id="sizePresets">
+          <button type="button" class="preset-btn" data-size="small">Small (480p)</button>
+          <button type="button" class="preset-btn" data-size="medium">Medium (640p)</button>
+          <button type="button" class="preset-btn" data-size="large">Large (800p)</button>
+          <button type="button" class="preset-btn" data-size="remember">Remember Last</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Tip: Press <kbd>Alt</kbd>+<kbd>P</kbd> or click the floating PiP button on any video for instant launch.
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
